@@ -23,10 +23,10 @@ jobs:
       - name: Fetch the answer keys
         # `staffreader fetch` downloads them once the repository is public;
         # while it is private, the release needs the workflow's token.
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download answers-v1 --repo "$GITHUB_REPOSITORY" -D "$RUNNER_TEMP"
+          # 5 Dec 2026: the answer keys are the upstream public release (alexzah/staffreader answers-v1); this repo has no release
+          # of its own, so `gh release download --repo $GITHUB_REPOSITORY` found nothing. Same file, same SHA-256 check.
+          curl -fsSL -o "$RUNNER_TEMP/answers-v1.zip" "$(uv run python -c 'from staffreader import answers; print(answers.URL)')"
           echo "$(uv run python -c 'from staffreader import answers; print(answers.SHA256)')  $RUNNER_TEMP/answers-v1.zip" | sha256sum -c -
           mkdir -p ~/.cache/staffreader/answers
           unzip -q "$RUNNER_TEMP/answers-v1.zip" -d ~/.cache/staffreader/answers

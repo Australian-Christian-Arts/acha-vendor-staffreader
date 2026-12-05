@@ -1,0 +1,35 @@
+# GitLab CI route (5 Dec 2026). GitLab is the CI RUNNER only; GitHub stays the source of truth (pull-mirrored to GitLab).
+# GitHub Actions is refused (billing). `test` is test.yml `test`, step for step, written as native GitLab steps because the
+# workflow uses astral-sh/setup-uv (not supported by ci/gitlab/run-gha-job.py): install poppler + uv, `uv sync --group dev`,
+# fetch the answer keys (upstream public release, SHA-256 checked), `uv run pytest -q`, and the private-files history check.
+# No secrets. Runs on main and claude/* branches.
+workflow:
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_BRANCH =~ /^claude\//
+  auto_cancel:
+    on_new_commit: interruptible
+
+test:
+  image: python:3.12-bookworm
+  tags: [saas-linux-medium-amd64]
+  interruptible: true
+  timeout: 45m
+  variables:
+    GIT_DEPTH: "0"
+    UV_LINK_MODE: copy
+    STAFFREADER_DEVICE: cpu
+  before_script:
+    - apt-get update -qq >/dev/null && apt-get install -y -qq --no-install-recommends poppler-utils unzip >/dev/null
+    - python3 -m pip install -q uv
+  script:
+    - uv sync --group dev
+    - |
+      uv run python - <<'PY'
+      from staffreader import answers; print(answers.URL, answers.SHA256)
+      PY
+    - curl -fsSL -o "$CI_PROJECT_DIR/answers-v1.zip" "$(uv run python -c 'from staffreader import answers; print(answers.URL)')"
+    - echo "$(uv run python -c 'from staffreader import answers; print(answers.SHA256)')  $CI_PROJECT_DIR/answers-v1.zip" | sha256sum -c -
+    - mkdir -p ~/.cache/staffreader/answers && unzip -q "$CI_PROJECT_DIR/answers-v1.zip" -d ~/.cache/staffreader/answers && rm "$CI_PROJECT_DIR/answers-v1.zip"
+    - uv run pytest -q
+    - uv run python scripts/check_clean.py --history .
