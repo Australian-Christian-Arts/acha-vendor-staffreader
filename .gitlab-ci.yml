@@ -33,3 +33,15 @@ test:
     - mkdir -p ~/.cache/staffreader/answers && unzip -q "$CI_PROJECT_DIR/answers-v1.zip" -d ~/.cache/staffreader/answers && rm "$CI_PROJECT_DIR/answers-v1.zip"
     - uv run pytest -q
     - uv run python scripts/check_clean.py --history .
+
+# AChA Phraseology (decision 4171): no file may gain banned words. Ratchet baseline in .lexicon/baseline.json; gate lives inside the job.
+lexicon-lint:
+  image: node:22-bookworm
+  tags: [saas-linux-medium-amd64]
+  before_script: []
+  interruptible: true
+  timeout: 5m
+  rules:
+    - if: $ACHA_JOB == null
+  script:
+    - node .lexicon/lint.mjs

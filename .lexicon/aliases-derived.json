@@ -1,0 +1,13 @@
+{
+ "decision": 4171,
+ "rule": "Names that live traffic, stored data or deployed bindings depend on keep their spelling. They are DERIVED aliases of the term shown, never renamed. A rename needs its own migration.",
+ "aliases": [
+  {
+   "name": "STAFFREADER_PROGRESS_PARENT",
+   "kind": "env var",
+   "lexicon_term": "PPL-GUARDIAN",
+   "status": "DERIVED",
+   "note": "Live name; never renamed. First seen in src/staffreader/progress.py."
+  }
+ ]
+}

@@ -1,0 +1,32 @@
+{
+ "decision": 4171,
+ "total": 57,
+ "files": {
+  ".gitlab-ci.yml": 1,
+  "cases/mozart-40-opening.yaml": 1,
+  "cases/mozart-40-p2.yaml": 1,
+  "cases/mozart-40-p3.yaml": 1,
+  "cases/mozart-40-p4.yaml": 1,
+  "cases/mozart-40-p5.yaml": 1,
+  "cases/mozart-40-p6.yaml": 1,
+  "docs/improving.md": 6,
+  "docs/model.md": 1,
+  "docs/results.md": 1,
+  "docs/training.md": 4,
+  "experiments/e12-format3-pairs.yaml": 1,
+  "experiments/mark_inventory.py": 4,
+  "experiments/scan_lookup.py": 1,
+  "scripts/check_clean.py": 2,
+  "src/staffreader/archive.py": 1,
+  "src/staffreader/canonical.py": 2,
+  "src/staffreader/cli.py": 3,
+  "src/staffreader/data.py": 1,
+  "src/staffreader/evaluate.py": 3,
+  "src/staffreader/marks.py": 2,
+  "src/staffreader/progress.py": 13,
+  "src/staffreader/render.py": 1,
+  "src/staffreader/train.py": 1,
+  "tests/test_metrics.py": 1,
+  "tests/test_tokens.py": 2
+ }
+}
