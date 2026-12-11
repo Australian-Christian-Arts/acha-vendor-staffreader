@@ -10,7 +10,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, '..');
 const argv = process.argv.slice(2);
 const has = (k) => argv.includes(k);
-const banned = JSON.parse(fs.readFileSync(path.join(HERE, 'banned.json'), 'utf8')).banned;
+const bj = JSON.parse(fs.readFileSync(path.join(HERE, 'banned.json'), 'utf8')); const banned = bj.banned;
 const cfg = fs.existsSync(path.join(HERE, 'config.json')) ? JSON.parse(fs.readFileSync(path.join(HERE, 'config.json'), 'utf8')) : {};
 const baselineFile = path.join(HERE, 'baseline.json');
 const baseline = fs.existsSync(baselineFile) ? JSON.parse(fs.readFileSync(baselineFile, 'utf8')).files || {} : {};
@@ -18,8 +18,16 @@ const EXT = new RegExp(`\\.(${(cfg.ext || ['md', 'mdx', 'txt', 'html', 'htm', 'j
 const SKIP = new RegExp('(^|/)(node_modules|\\.git|generated|distribution|lexicon|\\.lexicon|dist|build|coverage|vendor|worktrees|\\.github/workflows|ci/gitlab|fixtures|__fixtures__)(/|$)|(^|/)(package-lock\\.json|[^/]*\\.lock|[^/]*\\.min\\.[a-z]+|[^/]*\\.fixture\\.json)$' + (cfg.exclude?.length ? '|' + cfg.exclude.join('|') : ''));
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 const rules = banned.filter((b) => !/\(/.test(b.word)).map((b) => ({ ...b, rx: new RegExp(`(?<![\\w\`/.-])${esc(b.word)}(?![\\w\`-])`, b.context === 'status' ? 'g' : 'gi') }));
-const QUALIFIED = { members: /(participating|legal|team|board|pending|tentative|guest|paused|former|new|one concert)\s+members/i, youth: /youth[\s-](orchestra|choir)/i, list: /(mailing|list view|to-?do|check)\s*list|list\s+view/i, prospect: /(partner|sponsor|donor|funder)[\s-]+prospect/i };
+const QUALIFIED = { members: /(participating|legal|team|board|pending|tentative|guest|paused|former|new|one concert)\s+members/i, youth: /youth[\s-](orchestra|choir)/i, list: /(mailing|list view|to-?do|check)\s*list|list\s+view/i, prospect: /(partner|sponsor|donor|funder)[\s-]+prospect/i, session: /rehearsal[\s-]sessions?/i, flow: /Salesforce\s+Flows?|SF[\s-]Flow/i, workflow: /Temporal\s+workflows?/i };
+const approvedRx = bj.protected?.length ? new RegExp(`(?<![\\w])(${bj.protected.map(esc).join('|')})(?![\\w])`, 'gi') : null;
+const mask = (t) => (approvedRx ? t.replace(approvedRx, (m) => ' '.repeat(m.length)) : t);
+const EXEMPT_KEYS = /^(also_called|also_called_add|Also_Called__c|live_address|old_address_map|replaces|Replaces__c|retired_.*|aliases|phrase_history|legacy_.*|Legacy_.*)$/;
+function jsonText(text) { let d; try { d = JSON.parse(text); } catch { return null; } const o = []; const w = (v, k) => { if (k && EXEMPT_KEYS.test(k)) return; if (typeof v === 'string') o.push(v.replace(/\n/g, ' ')); else if (Array.isArray(v)) v.forEach((x) => w(x, null)); else if (v && typeof v === 'object') for (const [kk, x] of Object.entries(v)) w(x, kk); }; w(d, null); return o.join('\n'); }
 function stripCode(text, file) {
+  if (/\.json$/i.test(file)) { const j = jsonText(text); if (j !== null) return mask(j); }
+  return mask(stripCode0(text, file));
+}
+function stripCode0(text, file) {
   if (/\.(md|mdx|txt|html?)$/i.test(file)) return text.replace(/```[\s\S]*?```/g, (m) => '\n'.repeat(m.split('\n').length - 1)).replace(/`[^`\n]*`/g, ' ');
   const out = text.split('').map((c) => (c === '\n' ? '\n' : ' '));
   for (const m of text.matchAll(/(["'`])((?:\\.|(?!\1)[^\\\n])*)\1|\/\/[^\n]*|#[^\n]*|<!--[\s\S]*?-->/g)) for (let k = 0; k < m[0].length; k++) out[m.index + k] = m[0][k];
