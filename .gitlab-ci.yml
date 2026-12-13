@@ -1,6 +1,6 @@
 # GitLab CI route (5 Dec 2026). GitLab is the CI RUNNER only; GitHub stays the source of truth (pull-mirrored to GitLab).
 # GitHub Actions is refused (billing). `test` is test.yml `test`, step for step, written as native GitLab steps because the
-# workflow uses astral-sh/setup-uv (not supported by ci/gitlab/run-gha-job.py): install poppler + uv, `uv sync --group dev`,
+# GitHub Actions workflow uses astral-sh/setup-uv (not supported by ci/gitlab/run-gha-job.py): install poppler + uv, `uv sync --group dev`,
 # fetch the answer keys (upstream public release, SHA-256 checked), `uv run pytest -q`, and the private-files history check.
 # No secrets. Runs on main and claude/* branches.
 workflow:

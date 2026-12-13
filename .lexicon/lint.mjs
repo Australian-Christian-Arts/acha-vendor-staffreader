@@ -2,7 +2,7 @@
 // AChA Phraseology lint (decision 4171), ratchet mode. One word, one meaning: https://github.com/Australian-Christian-Arts/acha-semantics lexicon/.
 // A file may never gain findings against .lexicon/baseline.json; fixing lowers the bar (run with --update and commit).
 // Usage: node .lexicon/lint.mjs [--list] [--update] [--json]
-// Config .lexicon/config.json: { ext: [...], exclude: [regex strings], note }. Names live traffic depends on: .lexicon/aliases-derived.json (DERIVED, never renamed).
+// Config .lexicon/config.json: { ext: [...], exclude: [regex strings], note }. Names live traffic depends on: .lexicon/aliases-derived.json (DERIVED, never renamed; masked by exact spelling).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,7 +20,11 @@ const esc = (s) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 const rules = banned.filter((b) => !/\(/.test(b.word)).map((b) => ({ ...b, rx: new RegExp(`(?<![\\w\`/.-])${esc(b.word)}(?![\\w\`-])`, b.context === 'status' ? 'g' : 'gi') }));
 const QUALIFIED = { members: /(participating|legal|team|board|pending|tentative|guest|paused|former|new|one concert)\s+members/i, youth: /youth[\s-](orchestra|choir)/i, list: /(mailing|list view|to-?do|check)\s*list|list\s+view/i, prospect: /(partner|sponsor|donor|funder)[\s-]+prospect/i, session: /rehearsal[\s-]sessions?/i, flow: /Salesforce\s+Flows?|SF[\s-]Flow/i, workflow: /Temporal\s+workflows?/i };
 const approvedRx = bj.protected?.length ? new RegExp(`(?<![\\w])(${bj.protected.map(esc).join('|')})(?![\\w])`, 'gi') : null;
-const mask = (t) => (approvedRx ? t.replace(approvedRx, (m) => ' '.repeat(m.length)) : t);
+const aliasFile = path.join(HERE, 'aliases-derived.json');
+const derived = fs.existsSync(aliasFile) ? (JSON.parse(fs.readFileSync(aliasFile, 'utf8')).aliases || []).filter((a) => a.status === 'DERIVED' && a.name).map((a) => a.name) : [];
+// DERIVED live names (routes, env vars, keys, paths, upstream identifiers) keep their spelling and are masked, exact case only.
+const derivedRx = derived.length ? new RegExp(`(?<![\\w-])(${derived.sort((a, b) => b.length - a.length).map(esc).join('|')})(?![\\w-])`, 'g') : null;
+const mask = (t) => { if (derivedRx) t = t.replace(derivedRx, (m) => ' '.repeat(m.length)); return approvedRx ? t.replace(approvedRx, (m) => ' '.repeat(m.length)) : t; };
 const EXEMPT_KEYS = /^(also_called|also_called_add|Also_Called__c|live_address|old_address_map|replaces|Replaces__c|retired_.*|aliases|phrase_history|legacy_.*|Legacy_.*)$/;
 function jsonText(text) { let d; try { d = JSON.parse(text); } catch { return null; } const o = []; const w = (v, k) => { if (k && EXEMPT_KEYS.test(k)) return; if (typeof v === 'string') o.push(v.replace(/\n/g, ' ')); else if (Array.isArray(v)) v.forEach((x) => w(x, null)); else if (v && typeof v === 'object') for (const [kk, x] of Object.entries(v)) w(x, kk); }; w(d, null); return o.join('\n'); }
 function stripCode(text, file) {
