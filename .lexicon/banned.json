@@ -1,7 +1,7 @@
 {
  "decision": "4171",
- "source": "acha-semantics lexicon/index.json @ 3d81a6f3",
- "lexicon_sha256": "6005c32b4ebc716496e6dba67b2d7095bb8cb9acd637af7ea41a94bc3c6d99a5",
+ "source": "acha-semantics lexicon/index.json @ 899d0e12",
+ "lexicon_sha256": "943462290ef33635ba4ae6698d0fa89593f091c668617bcd14ef939eb9f087c1",
  "lint_sha256": "7a8d9a596cdf831ee225dce6f149f54deaacf7f7fb3627377a77662b07ff88a7",
  "protected": [
   "Working With Children Check",
